@@ -45,6 +45,12 @@
 /* htmlタグからは overflow-x: hidden を削除します */
 html { margin:0; padding:0; }
 
+/* いちばん上・下でさらに引っ張っても、画面全体（ヘッダーごと）がびよーんと動かないようにする（アプリらしく） */
+html, body { overscroll-behavior: none; }
+/* ダブルタップで拡大しないようにする（アプリらしく）。スクロール・2本指の拡大はそのまま。
+   スクロールする枠の中でも効くよう、すべての要素に付ける（個別に touch-action を決めている要素はそちらが優先） */
+* { touch-action: manipulation; }
+
 /* bodyタグのみに適用します */
 body { overflow-x: hidden; margin:0; padding:0; }
 
