@@ -3929,7 +3929,10 @@ let __splashCoverEl = null;
 // 端末の物理画面高さ（縦向き基準）。バックグラウンド移行中はビューポート値が
 // 当てにならないため、カバーの寸法・ロゴ位置はこの値を基準にする。
 function __deviceScreenHeight() {
-  const isLandscape = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+  // 縦持ちでキーボードが出ていると表示領域が横長になり、(orientation: landscape) が当たってしまうので、
+  // 分かるときは端末の向き（screen.orientation）で判断する
+  const so = window.screen && screen.orientation && screen.orientation.type;
+  const isLandscape = so ? so.indexOf('landscape') === 0 : (window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
   const w = (window.screen && screen.width) || window.innerWidth || 0;
   const h = (window.screen && screen.height) || window.innerHeight || 0;
   return (isLandscape ? Math.min(w, h) : Math.max(w, h)) || window.innerHeight || 900;
@@ -3961,7 +3964,7 @@ window.__showSplashCover = function () {
   const img = __splashCoverEl.querySelector('img');
   // 物理画面の中央から少し上＝ローディング画面のロゴ中心（ロゴ＋スピナーのまとまりを中央揃え）と一致させる。
   // 横向きスマホ（高さ500px以下）はローディング画面と同じく、ロゴを画面の高さに合わせて縮める
-  const isShortLandscape = window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+  const isShortLandscape = window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 3/2)').matches;
   if (img) {
     if (isShortLandscape) {
       const w = Math.min(330, window.innerWidth * 0.7, scrH - 110);
@@ -4172,3 +4175,44 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
+
+
+/* ===================================================
+ * キーボード表示中は下部ナビを隠す（ネイティブアプリと同じ見た目にする）
+ * interactive-widget=resizes-content でキーボードの分だけ表示領域が縮むため、画面下に固定した
+ * ナビ（フィルタ・お気に入り・カラー・ランダム・リセット）がキーボードのすぐ上まで持ち上がって浮いて見えていた。
+ * 文字の入力欄にフォーカスしたら html.kb-open を付けてナビを隠し、フォーカスが外れたら戻す。
+ * iOSはキーボードの「完了（✓）」で閉じてもフォーカスが残る（blurしない）ので、表示領域の高さが
+ * キーボードの分（120px超）戻ったら閉じたとみなして外す。同じ欄をもう一度タップして開いたら、縮んだのを見てまた付ける。
+ * =================================================== */
+(function setupKeyboardNavHide() {
+  if (!(navigator.maxTouchPoints > 0)) return;
+  const root = document.documentElement;
+  const isTextField = (el) => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/i.test(el.type || '')));
+  const vvH = () => (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const set = (on) => root.classList.toggle('kb-open', on);
+  let ref = vvH(); // 付いている間は一番小さい高さ、外れている間は一番大きい高さ
+  document.addEventListener('focusin', (e) => {
+    if (!isTextField(e.target)) return;
+    set(true);
+    ref = vvH();
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => { if (!isTextField(document.activeElement)) { set(false); ref = vvH(); } }, 0);
+  });
+  const onResize = () => {
+    const h = vvH();
+    if (!isTextField(document.activeElement)) { if (root.classList.contains('kb-open')) set(false); ref = h; return; }
+    if (root.classList.contains('kb-open')) {
+      ref = Math.min(ref, h);
+      if (h - ref > 120) { set(false); ref = h; }
+    } else {
+      ref = Math.max(ref, h);
+      if (ref - h > 120) { set(true); ref = h; }
+    }
+  };
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(() => { ref = vvH(); }, 300), { passive: true });
+})();

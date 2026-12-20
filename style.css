@@ -6706,8 +6706,11 @@ body:not([class*="theme-"]) .filter-tag[data-type="other"]  { background: #d32d4
    ・ヘッダー: 検索欄と「並び替え／再生リスト作成」を1行に並べて高さを半分以下に
    ・下部ナビ: アイコンと文字を横並びにして薄くし、カラーの丸ボタンも小さく
    ・左右: ノッチ（カメラ）側の安全領域を全要素で同じように避ける
+   ※「min-aspect-ratio: 3/2」: 縦持ちでキーボードを出すと表示領域が縮んで「横長・高さ500px以下」に
+     なり、この横向き用の配置に切り替わって崩れていた（検索欄が並び替えの後ろに潰れる）。
+     スマホの本当の横向きは横:縦がおよそ1.7以上、キーボード表示中の縦持ちは1.2程度なので、比率で見分ける。
    =================================================== */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 3/2) {
   /* --- ヘッダー --- */
   /* ヘッダー内の左右端を本文カードの左右端と揃える（どちらも max(15px, 安全領域)） */
   html.is-standalone .sticky-search-area {
@@ -6856,7 +6859,7 @@ body:not([class*="theme-"]) .filter-tag[data-type="other"]  { background: #d32d4
    ロゴを画面の高さに合わせて縮め、玉との間隔も詰める。
    ※ PWA起動直後はモバイルUI判定より先に表示されるため、is-standalone 条件は付けない
    =================================================== */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 3/2) {
   :root { --loading-logo-w: min(330px, 70vw, calc(100dvh - 110px)); }
   #loading-logo {
     width: var(--loading-logo-w) !important;
@@ -6874,7 +6877,7 @@ body:not([class*="theme-"]) .filter-tag[data-type="other"]  { background: #d32d4
    ・スマホ横向き（高さ500px以下）
    ・折りたたみスマホを広げた横長画面（iPhone Duo 等、下の「展開時レイアウト」と同じ条件）
    =================================================== */
-@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (pointer: coarse) and (min-width: 780px) and (max-width: 1069px) and (min-height: 501px) {
+@media (orientation: landscape) and (max-height: 500px) and (min-aspect-ratio: 3/2), (orientation: landscape) and (pointer: coarse) and (min-width: 780px) and (max-width: 1069px) and (min-height: 501px) {
   /* --- タイムスタンプモーダル: 縦に積むと一覧が34pxしか残らないため、
          横長に広げて「左: エピソードカード ／ 右: 一覧＋編集ボタン」の2列にする --- */
   html.is-standalone .modal-content.ts-modal {
@@ -7243,3 +7246,8 @@ html.is-maintenance #loading-screen { display: none !important; }
   white-space: pre-line; /* maintenance.json の \n で改行 */
   color: #242943;
 }
+
+
+/* キーボード表示中は下部ナビを隠す（main.js の setupKeyboardNavHide が html.kb-open を付け外しする）。
+   表示領域がキーボードの分縮むと、下に固定したナビがキーボードの上へ持ち上がって浮いて見えていた */
+html.is-standalone.kb-open .pwa-bottom-nav { display: none !important; }
